@@ -12,6 +12,8 @@ Generate blog articles as **self-contained HTML files** styled to mimic Medium's
 
 Always produce a single `.html` file. NEVER output raw markdown — Medium's editor mangles pasted markdown but preserves rich text copied from a rendered HTML page.
 
+**Feature Image:** Generate a catchy feature image based on the article's content. Embed this image in the HTML (using base64 or an accessible URL) right after the title/subtitle. The user will be able to see, copy, or download it directly from the page using the provided UI elements.
+
 ## Design Language
 
 The preview file has a deliberate design system. Aesthetic direction: **editorial/literary** — warm, serif-forward, like a well-edited tech publication. Not a generic blog, not a dark-mode dashboard.
@@ -185,6 +187,34 @@ Use this exact skeleton for every article:
   }
   #theme-btn:hover { transform: scale(1.08); }
   #theme-btn:active { transform: scale(0.94); }
+  .feature-image-container {
+    margin: 32px 0;
+    text-align: center;
+  }
+  .feature-image-container img {
+    max-width: 100%;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  .image-actions {
+    margin-top: 12px;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+  }
+  .image-actions button {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .image-actions button:hover {
+    background: var(--border);
+  }
 </style>
 </head>
 <body>
@@ -240,6 +270,31 @@ function copyArticle() {
     btn.style.background = '#1a8917';
   }, 2000);
 }
+
+async function copyFeatureImage() {
+  const img = document.getElementById('feature-image');
+  if (!img) return alert('No feature image found.');
+  try {
+    const response = await fetch(img.src);
+    const blob = await response.blob();
+    await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+    alert('Image copied to clipboard!');
+  } catch (err) {
+    console.error(err);
+    alert('Failed to copy image. Try downloading instead.');
+  }
+}
+
+function downloadFeatureImage() {
+  const img = document.getElementById('feature-image');
+  if (!img) return alert('No feature image found.');
+  const a = document.createElement('a');
+  a.href = img.src;
+  a.download = 'feature-image.png';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
 </script>
 
 </body>
@@ -266,13 +321,14 @@ Use only these HTML elements — they map cleanly to Medium's editor:
 | Blockquote / callout | `<blockquote><p>...</p></blockquote>` | Prefix with emoji for visual tone: 💡 insight, ⚠️ warning, 📝 note |
 | Section divider | `<hr>` | Between major sections |
 | Link | `<a href="...">` | |
+| Feature Image | `<div>` | Output right after the subtitle: `<div class="feature-image-container"><img id="feature-image" src="..." alt="..."><div class="image-actions"><button onclick="copyFeatureImage()">Copy Image to Clipboard</button><button onclick="downloadFeatureImage()">Download Image</button></div></div>` |
 
 ### Elements to AVOID
 
 - `<table>` — Medium renders tables poorly. Convert to `<ul>` lists with bold labels instead.
-- `<img>` — Medium re-hosts images on paste; add images directly in Medium's editor after pasting.
-- CSS classes or IDs on content elements — Medium strips them.
-- `<div>` wrappers around content — use semantic elements only.
+- `<img>` — Outside the feature image section. Medium re-hosts images on paste, but we provide the feature image inside the page with a copy/download button for convenience.
+- CSS classes or IDs on content elements — Medium strips them (except for the feature image UI).
+- `<div>` wrappers around content — use semantic elements only (except for the feature image container).
 
 ## Writing Style
 
